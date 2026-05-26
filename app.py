@@ -23,12 +23,29 @@ jogo = {
     "base": {"x": 80, "y": 450},
     "deposito": {"x": 140, "y": 400},  
     "ouro_total_banco": 0,             
-    "ultimo_log": "Simulação inicializada. Unidade em IDLE."
+    "ultimo_log": "Simulação inicializada. Unidade em IDLE.",
+    "range_deteccao": 200  
 }
 
 @app.route('/')
 def index():
     return render_template('index.html')
+
+
+@app.route('/api/config/range/<int:novo_range>', methods=['POST'])
+def mudar_range(novo_range):
+    jogo["range_deteccao"] = novo_range
+    jogo["ultimo_log"] = f"⚙️ Configuração alterada! Novo campo de visão: {novo_range}px"
+    return jsonify({"status": "sucesso", "range": novo_range})
+
+@app.route('/api/config/mover_mina', methods=['POST'])
+def mover_mina_ao_vivo():
+    jogo["recurso"]["x"] = random.randint(300, 700)
+    jogo["recurso"]["y"] = random.randint(100, 400)
+    jogo["ultimo_log"] = "⚙️ Configuração alterada! A mina de ouro mudou de lugar!"
+    return jsonify({"status": "sucesso", "nova_mina": jogo["recurso"]})
+
+# ------------------------------------------------
 
 @app.route('/api/tick', methods=['GET'])
 def tick():
@@ -66,45 +83,40 @@ def tick():
     dist_base = ((u["x"] - b["x"])**2 + (u["y"] - b["y"])**2)**0.5
     dist_deposito = ((u["x"] - d["x"])**2 + (u["y"] - d["y"])**2)**0.5
 
+    
+    raio_visao = jogo.get("range_deteccao", 200)
+
     # --- 3. GATILHOS LFA (SISTEMA DE PRIORIDADES) ---
     
-   
     if u["hp"] <= 30 and estado_atual == Estado.COMBAT:
         evento_disparado = Evento.VIDA_CRITICA
         
-    
     elif estado_atual == Estado.RETREATING and dist_base < 25:
         evento_disparado = Evento.BASE_SEGURA
         u["hp"] = 100
         
     
-    elif i["ativo"] and dist_inimigo < 200 and estado_atual in [Estado.IDLE, Estado.GATHERING, Estado.DELIVERING]:
+    elif i["ativo"] and dist_inimigo < raio_visao and estado_atual in [Estado.IDLE, Estado.GATHERING, Estado.DELIVERING]:
         evento_disparado = Evento.INIMIGO_AVISTADO
         
-   
     elif estado_atual == Estado.COMBAT and not i["ativo"]:
         evento_disparado = Evento.INIMIGO_MORTO
         
-   
     elif estado_atual == Estado.GATHERING and u["ouro_coletado"] >= 5:
         evento_disparado = Evento.BOLSA_CHEIA
         
-    
     elif estado_atual == Estado.DELIVERING and dist_deposito < 25:
         evento_disparado = Evento.OURO_ENTREGUE
         jogo["ouro_total_banco"] += u["ouro_coletado"]  # Guarda o ouro no banco
         u["ouro_coletado"] = 0
         
-    
     elif estado_atual == Estado.IDLE and dist_recurso > 20:
         evento_disparado = Evento.RECURSO_AVISTADO
 
-    
     if evento_disparado:
         _, log_teorico = u["controlador"].transicionar(evento_disparado)
         jogo["ultimo_log"] = log_teorico
 
-    
     novo_estado = u["controlador"].estado_atual
 
     if novo_estado == Estado.GATHERING:

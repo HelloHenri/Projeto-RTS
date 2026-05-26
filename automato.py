@@ -5,7 +5,7 @@ class Estado(Enum):
     GATHERING = "GATHERING"
     COMBAT = "COMBAT"
     RETREATING = "RETREATING"
-    DELIVERING = "DELIVERING"  # Novo Estado!
+    DELIVERING = "DELIVERING"  
 
 class Evento(Enum):
     RECURSO_AVISTADO = "RECURSO_AVISTADO"

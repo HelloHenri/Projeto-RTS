@@ -2,300 +2,390 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Radar de IA - Autômatos Finitos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulação Tática AFD - Neon Edition</title>
     <style>
         :root {
-            --bg-dark: #0a0a0f;
-            --panel-bg: #13131c;
-            --border-color: #262636;
-            --accent-cyan: #00f0ff;
+            --bg-dark: #05070f;
+            --bg-panel: #0b0f19;
+            --border-neon: #00f0ff;
             --text-main: #e2e8f0;
+            
+            --led-blue: #00f0ff;
+            --led-purple: #bd00ff;
+            --led-red: #ff1f5a;
+            --led-orange: #ffaa00;
+            --led-green: #00ff66;
+            --led-gray: #475569;
         }
 
         body {
             font-family: 'Segoe UI', system-ui, sans-serif;
             background-color: var(--bg-dark);
             color: var(--text-main);
-            display: flex;
             margin: 0;
-            padding: 25px;
-            gap: 25px;
-            height: 100vh;
-            box-sizing: border-box;
-            justify-content: center;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
             align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 0;
+            background: linear-gradient(90deg, var(--led-blue), var(--led-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(0, 240, 255, 0.4));
+        }
+
+        h2 {
+            color: #64748b;
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-top: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
         .container {
             display: flex;
             gap: 25px;
+            max-width: 1200px;
             width: 100%;
-            max-width: 1300px;
-            height: 650px;
+            justify-content: center;
+            align-items: flex-start;
         }
 
-        #campo-batalha {
-            background-color: #050508;
-            border: 2px solid var(--border-color);
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        .canvas-area {
+            position: relative;
+            background: rgba(11, 15, 25, 0.8);
+            border: 2px solid var(--border-neon);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.25), inset 0 0 15px rgba(0, 240, 255, 0.1);
+            backdrop-filter: blur(10px);
         }
 
-        #painel-lfa {
+        canvas {
+            background-color: #030712;
+            border-radius: 10px;
+            display: block;
+        }
+
+        .sidebar {
             flex: 1;
-            background-color: var(--panel-bg);
-            padding: 25px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
+            min-width: 340px;
+            max-width: 380px;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
+            gap: 20px;
         }
 
-        h2 {
-            margin-top: 0;
-            font-size: 1.5rem;
+        .cyber-card {
+            background: var(--bg-panel);
+            border: 1px solid #1e293b;
+            padding: 20px;
+            border-radius: 14px;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .cyber-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--card-color, var(--led-blue));
+            box-shadow: 0 0 10px var(--card-color, var(--led-blue));
+        }
+
+        .cyber-card h3 {
+            margin: 0 0 15px 0;
+            font-size: 1.1rem;
             text-transform: uppercase;
-            letter-spacing: 2px;
-            color: var(--accent-cyan);
-            text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
-        }
-
-        h3 {
-            font-size: 0.95rem;
-            color: #8a8a9e;
-            text-transform: uppercase;
-            margin-bottom: 5px;
-        }
-
-        .log-box {
-            background-color: #07070a;
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 18px;
-            border-left: 4px solid var(--accent-cyan);
-            border-radius: 4px;
-            margin: 15px 0;
-            color: #00ffaa;
-            font-size: 1.15rem;
-            font-weight: bold;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
-            text-shadow: 0 0 5px rgba(0, 255, 170, 0.4);
+            letter-spacing: 1px;
+            color: var(--card-color, var(--led-blue));
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
         .status-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            background: rgba(255,255,255,0.03);
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .status-card {
             display: flex;
             flex-direction: column;
-        }
-
-        .status-val {
-            font-size: 1.3rem;
-            font-weight: bold;
-            color: #fff;
-            margin-top: 5px;
-        }
-
-        .legenda {
-            margin-top: auto;
-            border-top: 1px solid var(--border-color);
-            padding-top: 15px;
-        }
-
-        .grid-legendas {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
             gap: 12px;
-            margin-top: 10px;
         }
 
-        .cor-box {
+        .status-item {
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            padding: 6px 0;
+            border-bottom: 1px solid #1e293b;
+        }
+        .status-item:last-child { border: none; }
+
+        .lbl { color: #94a3b8; font-size: 0.9rem; }
+        .val { font-weight: 700; font-family: monospace; font-size: 1.05rem; }
+
+        #txt-estado {
+            padding: 4px 10px;
+            border-radius: 6px;
             font-size: 0.85rem;
-            color: #a0aec0;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px var(--estado-glow, var(--led-blue));
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--estado-glow, var(--led-blue));
         }
 
-        .quadrado { 
-            width: 12px; 
-            height: 12px; 
-            border-radius: 50%;
-            box-shadow: 0 0 8px currentColor;
+        .terminal-box {
+            background-color: #02040a;
+            border: 1px solid #111827;
+            padding: 12px;
+            font-family: 'Consolas', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #00ff99;
+            min-height: 45px;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+            line-height: 1.4;
+            text-shadow: 0 0 4px rgba(0, 255, 153, 0.4);
+        }
+
+        .prof-card {
+            --card-color: var(--led-orange);
+            border: 1px solid rgba(255, 170, 0, 0.15);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            background: #111827;
+            color: #94a3b8;
+            border: 1px solid #1e293b;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            color: #fff;
+            background: #1f293d;
+            border-color: var(--led-blue);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn-trigger {
+            width: 100%;
+            background: linear-gradient(135deg, #7b00ff 0%, #bd00ff 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(189, 0, 255, 0.4);
+        }
+
+        .btn-trigger:hover {
+            background: linear-gradient(135deg, #bd00ff 0%, #d946ef 100%);
+            box-shadow: 0 6px 20px rgba(189, 0, 255, 0.6);
+            border: none;
+        }
+
+        .btn-trigger:active { transform: scale(0.98); }
+
+        .control-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
 
+    <header>
+        <h1>Simulação de IA Tática</h1>
+        <h2>Painel de Controle de Estados Computacionais (AFD)</h2>
+    </header>
+
     <div class="container">
-        <canvas id="campo-batalha" width="750" height="600"></canvas>
+        <div class="canvas-area">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+        </div>
 
-        <div id="painel-lfa">
-            <h2>SISTEMA TÁTICO LFA</h2>
-            <p style="color: #718096; margin-top: -5px; font-size: 0.9rem;">Modelagem matemática aplicada em tempo real</p>
-            
-            <h3 style="margin-top: 20px;">δ : Q × Σ → Q (Função de Transição)</h3>
-            <div class="log-box" id="log-transicao">Sincronizando com AFD...</div>
-
-            <div class="status-grid">
-                <div class="status-card">
-                    <h3>Estado Atual (q)</h3>
-                    <div class="status-val" id="status-estado" style="color: #00f0ff;">-</div>
-                </div>
-                <div class="status-card">
-                    <h3>Banco de Ouro</h3>
-                    <div class="status-val" id="status-ouro" style="color: #eab308;">0g</div>
-                </div>
-                <div class="status-card" style="grid-column: span 2; margin-top: 5px;">
-                    <h3>Integridade (HP)</h3>
-                    <div class="status-val" id="status-hp">-</div>
+        <div class="sidebar">
+            <div class="cyber-card" style="--card-color: var(--led-blue)">
+                <h3>📊 TELEMETRIA EM TEMPO REAL</h3>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="lbl">Módulo do Autômato:</span>
+                        <span id="txt-estado">IDLE</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="lbl">Integridade Corporal (HP):</span>
+                        <span class="val" id="container-hp" style="color: var(--led-green);"><span id="txt-hp">100</span>%</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="lbl">Carga no Inventário:</span>
+                        <span class="val" style="color: var(--led-purple);"><span id="txt-carga">0</span> / 5 u</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="lbl">Reserva no Banco:</span>
+                        <span class="val" id="txt-banco" style="color: var(--led-green);">0 $</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="legenda">
-                <h3>Definição Formal do Conjunto Q</h3>
-                <div class="grid-legendas">
-                    <div class="cor-box"><div class="quadrado" style="background: #a0aec0; color: #a0aec0;"></div> IDLE (Ocioso)</div>
-                    <div class="cor-box"><div class="quadrado" style="background: #38bdf8; color: #38bdf8;"></div> GATHERING (Coleta)</div>
-                    <div class="cor-box"><div class="quadrado" style="background: #c084fc; color: #c084fc;"></div> DELIVERING (Depósito)</div>
-                    <div class="cor-box"><div class="quadrado" style="background: #f43f5e; color: #f43f5e;"></div> COMBAT (Batalha)</div>
-                    <div class="cor-box"><div class="quadrado" style="background: #fbbf24; color: #fbbf24;"></div> RETREATING (Fuga)</div>
+            <div class="cyber-card" style="--card-color: var(--led-green)">
+                <h3>💻 FEED DE TRANSIÇÃO (LFA)</h3>
+                <div id="txt-log" class="terminal-box">Simulação inicializada. Unidade em IDLE.</div>
+            </div>
+
+            <div class="cyber-card prof-card">
+                <h3>⚙️ CONTROLES DA BANCA (PoC)</h3>
+                <p style="font-size: 0.8rem; color: #475569; margin: -5px 0 12px 0; line-height: 1.3;">Injete perturbações no ambiente físico para validar a robustez e determinismo das transições matemáticas:</p>
+                
+                <span class="control-label">Ajustar Raio de Visão do Sensor</span>
+                <div class="btn-group">
+                    <button onclick="mudarRange(100)">Curta (100px)</button>
+                    <button onclick="mudarRange(200)">Normal (200px)</button>
+                    <button onclick="mudarRange(400)">Longa (400px)</button>
+                </div>
+                
+                <span class="control-label">Manipular Coordenadas do Recurso</span>
+                <div style="margin-top: 5px;">
+                    <button onclick="moverMina()" class="btn-trigger">🔄 Teleportar Mina de Ouro</button>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        const canvas = document.getElementById('campo-batalha');
+        const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        const coresEstados = {
-            "IDLE": "#a0aec0",
-            "GATHERING": "#38bdf8",
-            "DELIVERING": "#c084fc", 
-            "COMBAT": "#f43f5e",
-            "RETREATING": "#fbbf24"
+        const neonEstados = {
+            "IDLE": { cor: "#475569", glow: "rgba(71, 85, 105, 0.5)" },
+            "GATHERING": { cor: "#00f0ff", glow: "rgba(0, 240, 255, 0.6)" },
+            "DELIVERING": { cor: "#bd00ff", glow: "rgba(189, 0, 255, 0.6)" },
+            "COMBAT": { cor: "#ff1f5a", glow: "rgba(255, 31, 90, 0.6)" },
+            "RETREATING": { cor: "#ffaa00", glow: "rgba(255, 170, 0, 0.6)" }
         };
 
-        let serverData = null;
-        let localUnidade = { x: 100, y: 300 };
+        function desenharElementoNeon(x, y, tamanho, cor, tipo = 'circulo', label = '', labelCor = '#ffffff') {
+            ctx.save();
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = cor;
+            ctx.fillStyle = cor;
+            
+            if (tipo === 'circulo') {
+                ctx.beginPath();
+                ctx.arc(x, y, tamanho, 0, 2 * Math.PI);
+                ctx.fill();
+            } else if (tipo === 'quadrado') {
+                ctx.fillRect(x - tamanho/2, y - tamanho/2, tamanho, tamanho);
+            }
+            ctx.restore();
 
-        function fetchBackend() {
+            if (label) {
+                ctx.fillStyle = labelCor;
+                ctx.font = "bold 10px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(label, x, y + 4);
+            }
+        }
+
+        function atualizarJogo() {
             fetch('/api/tick')
-                .then(res => res.json())
+                .then(response => response.json())
                 .then(data => {
-                    serverData = data;
-                    document.getElementById('log-transicao').innerText = data.log;
-                    document.getElementById('status-hp').innerText = data.unidade.hp + "%";
-                    document.getElementById('status-estado').innerText = data.unidade.estado;
-                    document.getElementById('status-ouro').innerText = data.ouro_banco + "g";
-                })
-                .catch(() => {
-                    document.getElementById('log-transicao').innerText = "Erro de link com a API.";
+                    const est = data.unidade.estado;
+                    const configEstado = neonEstados[est] || neonEstados["IDLE"];
+
+                    const elEstado = document.getElementById('txt-estado');
+                    elEstado.innerText = est;
+                    elEstado.style.color = configEstado.cor;
+                    document.documentElement.style.setProperty('--estado-glow', configEstado.cor);
+
+                    const elHp = document.getElementById('txt-hp');
+                    elHp.innerText = data.unidade.hp;
+                    document.getElementById('container-hp').style.color = data.unidade.hp <= 30 ? 'var(--led-red)' : 'var(--led-green)';
+
+                    document.getElementById('txt-carga').innerText = data.unidade.carga;
+                    document.getElementById('txt-banco').innerText = `${data.ouro_banco} $`;
+                    document.getElementById('txt-log').innerText = data.log;
+
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.strokeStyle = '#090d16';
+                    ctx.lineWidth = 1;
+                    for (let x = 0; x < canvas.width; x += 40) {
+                        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                    }
+                    for (let y = 0; y < canvas.height; y += 40) {
+                        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                    }
+
+                    desenharElementoNeon(data.base.x, data.base.y, 36, '#0044ff', 'quadrado', 'BASE');
+
+                    desenharElementoNeon(data.deposito.x, data.deposito.y, 36, '#9d00ff', 'quadrado', 'BANCO');
+
+                    desenharElementoNeon(data.recurso.x, data.recurso.y, 14, '#ffcc00', 'circulo', 'OURO', '#000000');
+
+                    if (data.inimigo.ativo) {
+                        desenharElementoNeon(data.inimigo.x, data.inimigo.y, 12, '#ffffff', 'circulo');
+                        
+                        ctx.fillStyle = '#ffffff'; 
+                        ctx.font = 'bold 10px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('MONSTRO', data.inimigo.x, data.inimigo.y - 18);
+                    }
+
+                    
+                    desenharElementoNeon(data.unidade.x, data.unidade.y, 15, configEstado.cor, 'circulo');
+                    
+                    
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`HP: ${data.unidade.hp}`, data.unidade.x, data.unidade.y - 22);
                 });
         }
-        setInterval(fetchBackend, 350);
 
-        function desenharGrid() {
-            ctx.strokeStyle = "rgba(38, 38, 54, 0.25)";
-            ctx.lineWidth = 1;
-            const gridSize = 40;
-            for (let x = 0; x < canvas.width; x += gridSize) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-            }
-            for (let y = 0; y < canvas.height; y += gridSize) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            }
+        function mudarRange(valor) {
+            fetch('/api/config/range/' + valor, { method: 'POST' });
         }
 
-        function desenharBarraVida(x, y, hp) {
-            const largura = 50;
-            const altura = 5;
-            ctx.fillStyle = "rgba(0,0,0,0.5)";
-            ctx.fillRect(x - largura/2, y - 28, largura, altura);
-            ctx.fillStyle = hp > 30 ? "#10b981" : "#f43f5e";
-            ctx.fillRect(x - largura/2, y - 28, largura * (hp/100), altura);
+        function moverMina() {
+            fetch('/api/config/mover_mina', { method: 'POST' });
         }
 
-        function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            desenharGrid();
-
-            if (serverData) {
-                localUnidade.x += (serverData.unidade.x - localUnidade.x) * 0.15;
-                localUnidade.y += (serverData.unidade.y - localUnidade.y) * 0.15;
-
-                
-                ctx.shadowBlur = 15; ctx.shadowColor = "#06b6d4";
-                ctx.fillStyle = "rgba(6, 182, 212, 0.2)";
-                ctx.strokeStyle = "#06b6d4"; ctx.lineWidth = 2;
-                ctx.fillRect(serverData.base.x - 20, serverData.base.y - 20, 40, 40);
-                ctx.strokeRect(serverData.base.x - 20, serverData.base.y - 20, 40, 40);
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif";
-                ctx.fillText("HQ-BASE", serverData.base.x - 22, serverData.base.y + 4);
-
-                
-                ctx.shadowBlur = 15; ctx.shadowColor = "#a855f7";
-                ctx.fillStyle = "rgba(168, 85, 247, 0.2)";
-                ctx.strokeStyle = "#a855f7";
-                ctx.beginPath();
-                ctx.arc(serverData.deposito.x, serverData.deposito.y, 16, 0, 2 * Math.PI);
-                ctx.fill(); ctx.stroke();
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = "#a855f7";
-                ctx.fillText("DEPÓSITO", serverData.deposito.x - 24, serverData.deposito.y + 26);
-
-                
-                ctx.shadowBlur = 15; ctx.shadowColor = "#eab308";
-                ctx.fillStyle = "rgba(234, 179, 8, 0.15)";
-                ctx.strokeStyle = "#eab308";
-                ctx.fillRect(serverData.recurso.x - 15, serverData.recurso.y - 15, 30, 30);
-                ctx.strokeRect(serverData.recurso.x - 15, serverData.recurso.y - 15, 30, 30);
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = "#eab308";
-                ctx.fillText("GOLD_NODE", serverData.recurso.x - 28, serverData.recurso.y + 26);
-
-                
-                if (serverData.inimigo.ativo) {
-                    ctx.shadowBlur = 20; ctx.shadowColor = "#f43f5e";
-                    ctx.fillStyle = "#f43f5e";
-                    ctx.beginPath();
-                    ctx.arc(serverData.inimigo.x, serverData.inimigo.y, 10, 0, 2 * Math.PI);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                    ctx.fillStyle = "#f43f5e";
-                    ctx.fillText("HOSTIL", serverData.inimigo.x - 20, serverData.inimigo.y - 16);
-                }
-
-                
-                const corAtual = coresEstados[serverData.unidade.estado];
-                ctx.shadowBlur = 20; ctx.shadowColor = corAtual;
-                ctx.fillStyle = corAtual;
-                ctx.beginPath();
-                ctx.arc(localUnidade.x, localUnidade.y, 14, 0, 2 * Math.PI);
-                ctx.fill();
-                ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
-                ctx.shadowBlur = 0;
-
-                desenharBarraVida(localUnidade.x, localUnidade.y, serverData.unidade.hp);
-                ctx.fillStyle = "#fff";
-                ctx.fillText(`AGENTE_01 (${serverData.unidade.carga}/5)`, localUnidade.x - 35, localUnidade.y - 36);
-            }
-
-            requestAnimationFrame(render);
-        }
-
-        render();
+        setInterval(atualizarJogo, 350);
     </script>
 </body>
 </html>
